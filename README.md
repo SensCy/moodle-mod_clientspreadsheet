@@ -1,8 +1,10 @@
 # Moodle Client Spreadsheet Activity
 
-`mod_clientspreadsheet` is a Moodle activity module for collecting client-submitted spreadsheets.
+`mod_clientspreadsheet` is a Moodle activity module for requesting user additions and removals, with manual user entry, spreadsheet uploads, and administrator review.
 
 ## What it does
+
+- Lets clients request a single user addition through the **Add Users** form.
 
 - Shows clients a two-column activity page: upload form on the left, example spreadsheet preview on the right.
 - Shows clients active users from their Moodle cohort, 25 per page, excluding internal `@senscyscore.com` score accounts.
@@ -49,7 +51,7 @@ last name
 2. Compare their add-user sheet to the visual example.
 3. Download the generated example CSV if needed.
 4. Upload a `.xlsx` or `.csv`.
-5. Fix any validation errors shown on screen, or see the 24-hour confirmation page after a valid submission.
+5. Fix any validation errors shown on screen, or see the 48-hour confirmation page after a valid submission.
 6. Review active users in their cohort.
 7. Click **Remove** for a cohort user to submit a removal request, then confirm the action and see the 48-hour processing message.
 8. Review pending addition and removal requests for their cohort at the bottom of the activity.
