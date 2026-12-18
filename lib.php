@@ -104,6 +104,7 @@ function clientspreadsheet_delete_instance($id): bool {
         get_file_storage()->delete_area_files($context->id, 'mod_clientspreadsheet');
     }
 
+    $DB->delete_records('clientspreadsheet_phish', ['clientspreadsheetid' => $id]);
     $DB->delete_records('clientspreadsheet_submission', ['clientspreadsheetid' => $id]);
     $DB->delete_records('clientspreadsheet_removal', ['clientspreadsheetid' => $id]);
     $DB->delete_records('clientspreadsheet', ['id' => $id]);

@@ -128,6 +128,15 @@ class spreadsheet_helper {
         return !empty($columns) ? $columns : self::DEFAULT_COLUMNS;
     }
 
+    /** Downloaded examples include the optional bulk role column. */
+    public static function get_template_columns(\stdClass $instance): array {
+        $columns = self::get_required_columns($instance);
+        if (!in_array('role', array_map('strtolower', $columns), true)) {
+            $columns[] = 'role';
+        }
+        return $columns;
+    }
+
     /**
      * Gets retention days for an instance.
      *
@@ -192,6 +201,8 @@ class spreadsheet_helper {
         [$insql, $params] = $DB->get_in_or_equal($cohortids, \SQL_PARAMS_NAMED, 'cohortid');
         $params['excludedemail'] = '%' . self::EXCLUDED_ACCOUNT_SUFFIX;
         $params['excludedusername'] = '%' . self::EXCLUDED_ACCOUNT_SUFFIX;
+        $params['excludedemail2'] = '%@sentiscore.com';
+        $params['excludedusername2'] = '%@sentiscore.com';
 
         return $DB->get_records_sql(
             "SELECT DISTINCT u.id, u.firstname, u.lastname, u.email, u.username, u.deleted, u.suspended,
@@ -203,6 +214,8 @@ class spreadsheet_helper {
                 AND u.suspended = 0
                 AND LOWER(u.email) NOT LIKE :excludedemail
                 AND LOWER(u.username) NOT LIKE :excludedusername
+                AND LOWER(u.email) NOT LIKE :excludedemail2
+                AND LOWER(u.username) NOT LIKE :excludedusername2
            ORDER BY u.lastname ASC, u.firstname ASC, u.email ASC",
             $params,
             max(0, $offset),
@@ -227,6 +240,8 @@ class spreadsheet_helper {
         [$insql, $params] = $DB->get_in_or_equal($cohortids, \SQL_PARAMS_NAMED, 'cohortid');
         $params['excludedemail'] = '%' . self::EXCLUDED_ACCOUNT_SUFFIX;
         $params['excludedusername'] = '%' . self::EXCLUDED_ACCOUNT_SUFFIX;
+        $params['excludedemail2'] = '%@sentiscore.com';
+        $params['excludedusername2'] = '%@sentiscore.com';
 
         return (int) $DB->count_records_sql(
             "SELECT COUNT(DISTINCT u.id)
@@ -236,7 +251,9 @@ class spreadsheet_helper {
                 AND u.deleted = 0
                 AND u.suspended = 0
                 AND LOWER(u.email) NOT LIKE :excludedemail
-                AND LOWER(u.username) NOT LIKE :excludedusername",
+                AND LOWER(u.username) NOT LIKE :excludedusername
+                AND LOWER(u.email) NOT LIKE :excludedemail2
+                AND LOWER(u.username) NOT LIKE :excludedusername2",
             $params
         );
     }
@@ -251,8 +268,7 @@ class spreadsheet_helper {
         $email = \core_text::strtolower(trim($user->email ?? ''));
         $username = \core_text::strtolower(trim($user->username ?? ''));
 
-        return self::ends_with($email, self::EXCLUDED_ACCOUNT_SUFFIX)
-            || self::ends_with($username, self::EXCLUDED_ACCOUNT_SUFFIX);
+        return profile_template::excluded($email) || profile_template::excluded($username);
     }
 
     /**
@@ -306,6 +322,7 @@ class spreadsheet_helper {
             'targetuserid' => $targetuserid,
             'cohortid' => $cohortid,
             'status' => self::STATUS_SUBMITTED,
+            'automationstatus' => automation::enabled() ? 'queued' : 'legacy',
         ]);
 
         return $record ?: null;
@@ -344,7 +361,7 @@ class spreadsheet_helper {
      * @return string HTML table.
      */
     public static function render_example_table(\stdClass $instance): string {
-        $columns = self::get_required_columns($instance);
+        $columns = self::get_template_columns($instance);
         $table = new \html_table();
         $table->attributes['class'] = 'generaltable clientspreadsheet-example-table';
         $table->head = array_map('s', $columns);
@@ -509,6 +526,7 @@ class spreadsheet_helper {
             'country' => 'US',
             'idnumber' => 'EMP001',
             'phone1' => '555-0100',
+            'role' => 'member',
         ];
 
         return $examples[$key] ?? get_string('examplevalue', 'clientspreadsheet');
@@ -714,6 +732,7 @@ class spreadsheet_helper {
             'targetuserid' => $targetuserid,
             'cohortid' => $cohortid,
             'status' => self::STATUS_SUBMITTED,
+            'automationstatus' => automation::enabled() ? 'queued' : 'legacy',
             'reviewerid' => 0,
             'timereviewed' => 0,
             'timecreated' => $time,
@@ -744,6 +763,7 @@ class spreadsheet_helper {
         $params = array_merge($storedparams, $memberparams, [
             'clientspreadsheetid' => $instanceid,
             'status' => self::STATUS_SUBMITTED,
+            'automationstatus' => automation::enabled() ? 'queued' : 'legacy',
         ]);
 
         return $DB->get_records_sql(

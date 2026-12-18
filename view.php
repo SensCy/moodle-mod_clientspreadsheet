@@ -41,7 +41,7 @@ require_capability('mod/clientspreadsheet:view', $context);
 
 $url = new moodle_url('/mod/clientspreadsheet/view.php', ['id' => $cm->id]);
 $PAGE->set_url($url);
-$PAGE->set_title(format_string($clientspreadsheet->name));
+$PAGE->set_title(get_string('usermanagement', 'clientspreadsheet'));
 $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 
@@ -53,10 +53,17 @@ $customdata = [
 $mform = new \mod_clientspreadsheet\form\upload_form($url, $customdata);
 $validationerrors = [];
 $singleusererrors = [];
-$cansubmit = has_capability('mod/clientspreadsheet:submit', $context);
+$cansubmit = has_capability('mod/clientspreadsheet:submit', $context)
+    && \mod_clientspreadsheet\local\automation::can_request((int) $USER->id);
+if (($action === 'addsingleuser' || $mform->is_submitted()) && !$cansubmit) {
+    throw new moodle_exception('directorrequired', 'clientspreadsheet');
+}
 
 if ($action === 'addsingleuser') {
     require_sesskey();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        throw new moodle_exception('invalidaction');
+    }
     require_capability('mod/clientspreadsheet:submit', $context);
 
     $firstname = trim(optional_param('firstname', '', PARAM_TEXT));
@@ -97,6 +104,7 @@ if ($action === 'addsingleuser') {
             'status' => \mod_clientspreadsheet\local\spreadsheet_helper::STATUS_SUBMITTED,
             'validationmessage' => get_string('manualadditionvalidationmessage', 'clientspreadsheet', $email),
             'requesteditems' => \mod_clientspreadsheet\local\spreadsheet_helper::encode_requested_items($requesteditems),
+            'automationstatus' => \mod_clientspreadsheet\local\automation::enabled() ? 'queued' : 'legacy',
             'reviewerid' => 0,
             'timereviewed' => 0,
             'timecreated' => $time,
@@ -104,6 +112,7 @@ if ($action === 'addsingleuser') {
         ];
         $submission->id = $DB->insert_record('clientspreadsheet_submission', $submission);
 
+        \mod_clientspreadsheet\local\automation::process('addition', (int) $submission->id);
         \mod_clientspreadsheet\local\spreadsheet_helper::send_submission_notification(
             $clientspreadsheet,
             $course,
@@ -143,7 +152,8 @@ if ($action === 'addsingleuser') {
                 'status' => \mod_clientspreadsheet\local\spreadsheet_helper::STATUS_SUBMITTED,
                 'validationmessage' => get_string('validationpassedmessage', 'clientspreadsheet', $result->rowcount),
                 'requesteditems' => \mod_clientspreadsheet\local\spreadsheet_helper::encode_requested_items($result->items),
-                'reviewerid' => 0,
+                'automationstatus' => \mod_clientspreadsheet\local\automation::enabled() ? 'queued' : 'legacy',
+            'reviewerid' => 0,
                 'timereviewed' => 0,
                 'timecreated' => $time,
                 'timemodified' => $time,
@@ -161,6 +171,7 @@ if ($action === 'addsingleuser') {
             );
 
             $transaction->allow_commit();
+            \mod_clientspreadsheet\local\automation::process('addition', (int) $submission->id);
             \mod_clientspreadsheet\local\spreadsheet_helper::send_submission_notification(
                 $clientspreadsheet,
                 $course,
@@ -186,7 +197,7 @@ $matchessearch = static function(string $haystack) use ($searchterm): bool {
 };
 
 $filteredactiveusers = array_values(array_filter($allcohortusers, static function($cohortuser) use ($rolefilter, $matchessearch): bool {
-    $isadmin = is_siteadmin($cohortuser->id);
+    $isadmin = \mod_clientspreadsheet\local\automation::is_director((int) $cohortuser->id);
     if ($rolefilter === 'admin' && !$isadmin) {
         return false;
     }
@@ -276,7 +287,7 @@ foreach ($pendinggroups as $group) {
 $pendingcount = count($pendingrows);
 
 $renderrolebadge = static function($userid): string {
-    if (is_siteadmin($userid)) {
+    if (\mod_clientspreadsheet\local\automation::is_director((int) $userid)) {
         return html_writer::span(get_string('roleadmin', 'clientspreadsheet'), 'badge clientspreadsheet-role-badge clientspreadsheet-role-admin');
     }
 
@@ -323,7 +334,7 @@ $filterform = static function() use ($cm, $tab, $search, $rolefilter): string {
     $output .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'tab', 'value' => $tab]);
     $output .= html_writer::start_div('clientspreadsheet-search-wrap');
     $output .= html_writer::tag('label', get_string('searchusers', 'clientspreadsheet'), [
-        'class' => 'sr-only',
+        'class' => 'sr-only visually-hidden',
         'for' => 'clientspreadsheet-search',
     ]);
     $output .= html_writer::empty_tag('input', [
@@ -336,7 +347,7 @@ $filterform = static function() use ($cm, $tab, $search, $rolefilter): string {
     ]);
     $output .= html_writer::end_div();
     $output .= html_writer::select($roleoptions, 'role', $rolefilter, false, [
-        'class' => 'custom-select clientspreadsheet-role-filter',
+        'class' => 'form-select custom-select clientspreadsheet-role-filter',
         'aria-label' => get_string('filterbyrole', 'clientspreadsheet'),
     ]);
     $output .= html_writer::tag('button', get_string('search'), [
@@ -534,9 +545,11 @@ if (trim($clientspreadsheet->intro ?? '') !== '') {
 }
 
 if ($success === 'bulk') {
-    echo $OUTPUT->notification(get_string('submittedmessage', 'clientspreadsheet'), 'success');
+    echo $OUTPUT->notification(get_string(\mod_clientspreadsheet\local\automation::enabled() ?
+        'automatedrequestreceived' : 'submittedmessage', 'clientspreadsheet'), 'success');
 } else if ($success === 'single') {
-    echo $OUTPUT->notification(get_string('singleusersubmittedmessage', 'clientspreadsheet'), 'success');
+    echo $OUTPUT->notification(get_string(\mod_clientspreadsheet\local\automation::enabled() ?
+        'automatedrequestreceived' : 'singleusersubmittedmessage', 'clientspreadsheet'), 'success');
 }
 
 if (!empty($singleusererrors)) {
@@ -704,7 +717,7 @@ if ($cansubmit) {
     echo html_writer::start_div('form-group');
     echo html_writer::tag('label', get_string('role', 'clientspreadsheet'), ['for' => 'clientspreadsheet-requestedrole']);
     echo html_writer::select($manualroleoptions, 'requestedrole', $postedrole, false, [
-        'class' => 'custom-select',
+        'class' => 'form-select custom-select',
         'id' => 'clientspreadsheet-requestedrole',
     ]);
     echo html_writer::end_div();

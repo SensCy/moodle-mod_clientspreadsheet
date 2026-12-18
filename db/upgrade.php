@@ -23,7 +23,7 @@ defined('MOODLE_INTERNAL') || die();
  * @return bool
  */
 function xmldb_clientspreadsheet_upgrade($oldversion): bool {
-    global $DB;
+    global $DB, $CFG;
 
     $dbman = $DB->get_manager();
 
@@ -139,5 +139,36 @@ function xmldb_clientspreadsheet_upgrade($oldversion): bool {
         upgrade_mod_savepoint(true, 2026090801, 'clientspreadsheet');
     }
 
+    if ($oldversion < 2026121600) {
+        require_once($CFG->dirroot . '/course/lib.php');
+        foreach (['clientspreadsheet_submission', 'clientspreadsheet_removal'] as $name) {
+            $table = new xmldb_table($name);
+            $fields = [
+                new xmldb_field('automationstatus', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'legacy'),
+                new xmldb_field('automationerror', XMLDB_TYPE_TEXT),
+                new xmldb_field('automationresult', XMLDB_TYPE_TEXT),
+            ];
+            foreach ($fields as $field) {
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        \mod_clientspreadsheet\local\schema::upgrade();
+        // Existing requests stay manual: never provision or suspend historical requests on upgrade.
+        foreach ($DB->get_records('clientspreadsheet') as $instance) {
+            $legacy = ['request adding a new user', 'request adding new user', 'request adding new users',
+                'request adding a new users'];
+            if (in_array(core_text::strtolower(trim($instance->name)), $legacy, true)) {
+                $DB->set_field('clientspreadsheet', 'name', 'Add and remove users', ['id' => $instance->id]);
+            }
+            $course = $DB->get_record('course', ['id' => $instance->course]);
+            if ($course && in_array(core_text::strtolower(trim($course->fullname)), $legacy, true)) {
+                $DB->set_field('course', 'fullname', 'Add and remove users', ['id' => $course->id]);
+                rebuild_course_cache($course->id, true);
+            }
+        }
+        upgrade_mod_savepoint(true, 2026121600, 'clientspreadsheet');
+    }
     return true;
 }

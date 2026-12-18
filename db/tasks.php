@@ -18,6 +18,15 @@ defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
     [
+        'classname' => '\mod_clientspreadsheet\task\process_queued_requests',
+        'blocking' => 0,
+        'minute' => '*',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         'classname' => '\mod_clientspreadsheet\task\cleanup_completed_submissions',
         'blocking' => 0,
         'minute' => 'R',
