@@ -26,7 +26,7 @@ $context = context_module::instance($cm->id);
 require_login($course, true, $cm);
 require_capability('mod/clientspreadsheet:view', $context);
 
-$columns = \mod_clientspreadsheet\local\spreadsheet_helper::get_required_columns($clientspreadsheet);
+$columns = \mod_clientspreadsheet\local\spreadsheet_helper::get_template_columns($clientspreadsheet);
 $example = \mod_clientspreadsheet\local\spreadsheet_helper::get_example_row($columns);
 $filename = clean_filename(format_string($clientspreadsheet->name) . '-example.csv');
 

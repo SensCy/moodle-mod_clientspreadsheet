@@ -37,7 +37,7 @@ require_capability('mod/clientspreadsheet:submit', $context);
 $returnurl = new moodle_url('/mod/clientspreadsheet/view.php', ['id' => $cm->id]);
 $cohortid = \mod_clientspreadsheet\local\spreadsheet_helper::get_shared_cohort_id($USER->id, $targetuser->id);
 
-if ($cohortid === 0
+if (!\mod_clientspreadsheet\local\automation::can_request((int) $USER->id) || $cohortid === 0
         || (int) $targetuser->id === (int) $USER->id
         || is_siteadmin($targetuser->id)
         || \mod_clientspreadsheet\local\spreadsheet_helper::user_is_excluded_account($targetuser)) {
@@ -46,6 +46,9 @@ if ($cohortid === 0
 
 if ($confirm) {
     require_sesskey();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        throw new moodle_exception('invalidaction');
+    }
 
     $existing = \mod_clientspreadsheet\local\spreadsheet_helper::get_pending_removal_request(
         (int) $clientspreadsheet->id,
@@ -59,6 +62,7 @@ if ($confirm) {
         $cohortid
     );
 
+    \mod_clientspreadsheet\local\automation::process('removal', (int) $removal->id);
     if (!$existing) {
         \mod_clientspreadsheet\local\spreadsheet_helper::send_removal_notification(
             $clientspreadsheet,
