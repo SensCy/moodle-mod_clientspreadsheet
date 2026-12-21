@@ -43,7 +43,9 @@ $PAGE->set_context($context);
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('removalrequestedheading', 'clientspreadsheet'));
-echo $OUTPUT->notification(get_string('removalrequestedmessage', 'clientspreadsheet'), 'success');
+echo $OUTPUT->notification(get_string($removal->automationstatus === 'done' ? 'removalautomated' :
+    ($removal->automationstatus === 'review' ? 'removalreview' : 'removalrequestedmessage'), 'clientspreadsheet'),
+    $removal->automationstatus === 'review' ? 'warning' : 'success');
 
 echo html_writer::div(
     html_writer::link(

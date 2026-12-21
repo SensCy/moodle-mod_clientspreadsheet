@@ -424,7 +424,7 @@ class validator {
         $items = [];
         foreach ($datarows as $row) {
             $item = [];
-            foreach ($requiredcolumns as $required) {
+            foreach (array_unique(array_merge($requiredcolumns, ['role'])) as $required) {
                 $normalised = $this->normalise_header($required);
                 if (!isset($positions[$normalised])) {
                     continue;

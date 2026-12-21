@@ -32,6 +32,7 @@ class cleanup_completed_submissions extends \core\task\scheduled_task {
      * Executes cleanup.
      */
     public function execute(): void {
+        \mod_clientspreadsheet\local\phishing_batches::cleanup();
         $removed = \mod_clientspreadsheet\local\spreadsheet_helper::cleanup_completed_submissions();
 
         if ($removed > 0) {

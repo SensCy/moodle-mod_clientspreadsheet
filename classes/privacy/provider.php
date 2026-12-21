@@ -59,6 +59,22 @@ class provider implements \core_privacy\local\metadata\provider {
 
         $collection->add_subsystem_link('core_files', [], 'privacy:metadata:core_files');
 
+        foreach (['clientspreadsheet_submission', 'clientspreadsheet_removal'] as $table) {
+            $collection->add_database_table($table, [
+                'automationstatus' => 'privacy:metadata:automation',
+                'automationerror' => 'privacy:metadata:automation',
+                'automationresult' => 'privacy:metadata:automation',
+            ], 'privacy:metadata:automation');
+        }
+        $collection->add_database_table('clientspreadsheet_phish', [
+            'snapshot' => 'privacy:metadata:phishing:snapshot',
+            'requestedby' => 'privacy:metadata:phishing:requestedby',
+            'targetuserid' => 'privacy:metadata:phishing:targetuserid',
+        ], 'privacy:metadata:phishing');
+        $collection->add_database_table('clientspreadsheet_batch', [
+            'completedby' => 'privacy:metadata:phishing:requestedby',
+        ], 'privacy:metadata:phishing');
+
         return $collection;
     }
 }

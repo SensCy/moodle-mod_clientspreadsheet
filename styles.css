@@ -1,5 +1,8 @@
 .clientspreadsheet-console {
     max-width: 1180px;
+    width: 100%;
+    min-width: 0;
+    margin-inline: auto;
 }
 
 .clientspreadsheet-page-header {
@@ -289,6 +292,7 @@
 }
 
 .clientspreadsheet-user-table {
+    width: 100%;
     background: #fff;
     border: 1px solid #d8dde4;
 }
@@ -386,13 +390,39 @@
 
 .clientspreadsheet-admin-split {
     display: grid;
-    grid-template-columns: minmax(420px, 1fr) minmax(420px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
     margin: 1rem 0 1.5rem;
 }
 
 .clientspreadsheet-admin-panel {
     overflow-x: auto;
+    min-width: 0;
+    margin-block: 1.5rem;
+    padding: 1rem;
+    border: 1px solid #d6e0ea;
+    border-radius: 8px;
+}
+
+.clientspreadsheet-users-section {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.clientspreadsheet-submissions {
+    width: 100%;
+}
+
+.clientspreadsheet-submissions .singlebutton {
+    margin-top: 0.5rem;
+}
+
+/* Bootstrap 4/5 themes both render the module without left-offset grid gutters. */
+.clientspreadsheet-console .modal-header .close {
+    margin-inline-start: auto;
+    border: 0;
+    background: transparent;
+    font-size: 1.5rem;
 }
 
 .clientspreadsheet-addition-panel {
