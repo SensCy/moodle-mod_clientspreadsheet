@@ -4,6 +4,7 @@
 namespace mod_clientspreadsheet;
 use mod_clientspreadsheet\local\automation;
 use mod_clientspreadsheet\local\phishing_batches;
+use mod_clientspreadsheet\local\phishing_format;
 use mod_clientspreadsheet\local\profile_template;
 defined('MOODLE_INTERNAL') || die();
 
@@ -164,6 +165,47 @@ final class automation_test extends \advanced_testcase {
         automation::process('addition', $id);
         $this->assertTrue($DB->record_exists('user', ['email' => 'new@example.com']));
         $this->assertEquals(0, $DB->count_records('clientspreadsheet_phish'));
+    }
+
+    public function test_provider_template_snapshots_all_columns_for_addition_and_removal(): void {
+        global $DB;
+        foreach (['training_group' => 'Group U', 'companysector' => 'Real Estate'] as $name => $value) {
+            $field = $this->getDataGenerator()->create_custom_profile_field([
+                'shortname' => $name, 'name' => $name, 'datatype' => 'text']);
+            $DB->insert_record('user_info_data', (object) ['userid' => $this->staff->id,
+                'fieldid' => $field->id, 'data' => $value, 'dataformat' => FORMAT_PLAIN]);
+        }
+        $DB->set_field('cohort', 'idnumber', 'CompanyACohort', ['id' => $this->cohort->id]);
+        // Director eligibility includes new staff even when staff enrollment omits Phishing.
+        $DB->set_field('user_info_data', 'data', "SecureApps\nTraining", ['userid' => $this->staff->id,
+            'fieldid' => $this->fields['enrollment']->id]);
+        automation::process('addition', $this->request([$this->item()]));
+        $addition = $DB->get_record('clientspreadsheet_phish', ['requesttype' => 'addition'], '*', MUST_EXIST);
+        $snapshot = json_decode($addition->snapshot, true);
+        $this->assertSame(['username', 'Email', 'firstname', 'lastname', 'profile_field_employee_status',
+            'profile_field_company', 'profile_field_training_group', 'profile_field_companysector',
+            'profile_field_enrollment', 'cohort1'], phishing_format::COLUMNS);
+        $expected = ['new@example.com', 'new@example.com', 'New', 'Person', 'Staff', 'Company A',
+            'Group U', 'Real Estate', 'SecureApps|Training', 'CompanyACohort'];
+        $this->assertSame($expected, phishing_format::values($snapshot));
+        $user = $DB->get_record('user', ['email' => 'new@example.com'], '*', MUST_EXIST);
+        $id = $DB->insert_record('clientspreadsheet_removal', (object) [
+            'clientspreadsheetid' => $this->instance->id, 'course' => $this->instance->course,
+            'cohortid' => $this->cohort->id, 'userid' => $this->director->id,
+            'targetuserid' => $user->id, 'automationstatus' => 'queued', 'timecreated' => time()]);
+        automation::process('removal', $id);
+        $removal = $DB->get_record('clientspreadsheet_phish', ['requesttype' => 'removal'], '*', MUST_EXIST);
+        $this->assertSame($expected, phishing_format::values(json_decode($removal->snapshot, true)));
+        $DB->set_field('cohort', 'idnumber', 'Changed', ['id' => $this->cohort->id]);
+        $DB->set_field('user', 'firstname', 'Changed', ['id' => $user->id]);
+        $this->assertSame($expected, phishing_format::values(json_decode(
+            $DB->get_field('clientspreadsheet_phish', 'snapshot', ['id' => $addition->id]), true)));
+    }
+
+    public function test_legacy_phishing_snapshots_keep_recorded_values_and_missing_fields_blank(): void {
+        $this->assertSame(['', 'old@example.com', 'Old', 'Person', 'Staff', 'Company A', '', '', '', ''],
+            phishing_format::values(['email' => 'old@example.com', 'firstname' => 'Old', 'lastname' => 'Person',
+                'employee_status' => 'Staff', 'company' => 'Company A']));
     }
 
     public function test_completion_freezes_batch_and_new_requests_start_another(): void {

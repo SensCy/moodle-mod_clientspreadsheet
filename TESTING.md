@@ -1,4 +1,12 @@
-# Version 0.5.0 validation
+# Validation
+
+## Version 0.5.1 template validation
+
+Passed: **23 integration tests, 71 assertions** on the isolated Moodle 4.5.14+ environment. Added coverage checks the ten-column snapshots for additions and removals, configured field mappings, director-based inclusion when staff enrollment omits Phishing, immutable recorded values, and legacy snapshots with uncaptured fields left blank.
+
+The supplied CSV's ten headers were compared exactly, including capitalization and order. The localhost Moodle 4.5.15+ plugin upgrade succeeded. A generated XLSX was reopened with Moodle's bundled spreadsheet library and all ten headers and fictional account values matched, including configured profile mappings, training group, company sector, pipe-separated enrollment, and cohort ID number. Outgoing email remained disabled.
+
+## Version 0.5.0 regression baseline
 
 Passed: **21 integration tests, 66 assertions** on Moodle 4.5.14+, PHP 8.3.36, MariaDB 10.11.16, Windows.
 
@@ -30,6 +38,6 @@ Before enabling on the live site:
 - Select the actual custom profile fields and exact Director/Staff/Phishing values in the plugin's admin settings. Lock the employee-status field against client edits.
 - Verify the centered table, forms, dialogs, and Upload History on the site's Moodle 5.2 theme. The markup follows [Moodle's Bootstrap 5 migration guidance](https://moodledev.io/docs/5.2/guides/bs5migration); this runtime test installation was Moodle 4.5.
 - Verify welcome/password and staff notification delivery through the site's mail configuration and cron.
-- Align the XLSX export with the phishing provider's sample spreadsheet. The sample has not yet been supplied; current columns are First name, Last name, Email, Company, Employee status.
+- Confirm the provider accepts the template-aligned XLSX export in its import interface. Version 0.5.1 uses the supplied CSV's ten headers and pipe-separated enrollment selections.
 
 Automation starts disabled. Existing requests are never automatically replayed during upgrade. Removed accounts are suspended and their training history retained.

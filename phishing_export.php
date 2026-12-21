@@ -16,18 +16,15 @@ $rows = $DB->get_records('clientspreadsheet_phish', ['batchid' => $batchid], 'id
 $workbook = new MoodleExcelWorkbook('-');
 $workbook->send('phishing-' . $batch->requesttype . '-' . $batchid . '.xlsx');
 $sheet = $workbook->add_worksheet('Users');
-// These default columns can be aligned with the phishing provider template once supplied.
-$columns = ['firstname' => 'First name', 'lastname' => 'Last name', 'email' => 'Email',
-    'company' => 'Company', 'employee_status' => 'Employee status'];
-foreach (array_values($columns) as $column => $label) {
+foreach (\mod_clientspreadsheet\local\phishing_format::COLUMNS as $column => $label) {
     $sheet->write_string(0, $column, $label);
 }
 $rownum = 1;
 foreach ($rows as $row) {
     $snapshot = json_decode($row->snapshot, true) ?: [];
-    foreach (array_keys($columns) as $column => $key) {
+    foreach (\mod_clientspreadsheet\local\phishing_format::values($snapshot) as $column => $value) {
         // Explicit strings prevent formula execution for names beginning with =, +, - or @.
-        $sheet->write_string($rownum, $column, (string) ($snapshot[$key] ?? ''));
+        $sheet->write_string($rownum, $column, $value);
     }
     $rownum++;
 }

@@ -1,6 +1,6 @@
 # Add and remove users for Moodle
 
-`mod_clientspreadsheet` lets company directors manage portal users through a manual form or CSV/XLSX upload. Version 0.5.0 adds account automation and separate phishing work batches.
+`mod_clientspreadsheet` lets company directors manage portal users through a manual form or CSV/XLSX upload. Version 0.5.1 adds template-aligned phishing exports to the account automation and separate phishing work batches.
 
 ## Setup
 
@@ -44,7 +44,9 @@ Upload History is site-admin-only and stacks:
 
 Phishing batches combine all companies and activities. Download the running XLSX, apply its changes in the phishing tool, then mark the batch complete. Its contents are frozen; later requests go into a new batch. If new rows arrived since the admin page loaded, completion is rejected until the updated batch is reviewed/downloaded. Completed batches and their snapshots are purged after 30 days; pending batches are retained. Moodle request history uses the activity's existing completed-request retention setting.
 
-The default export columns are First name, Last name, Email, Company, and Employee status. **Provider-specific import columns still need to be aligned with the user's example spreadsheet.** Names and emails are written as Excel strings, avoiding formula interpretation.
+Both XLSX downloads use the supplied New User CSV template's exact column order: `username`, `Email`, `firstname`, `lastname`, `profile_field_employee_status`, `profile_field_company`, `profile_field_training_group`, `profile_field_companysector`, `profile_field_enrollment`, `cohort1`. Status, company and enrollment use the configured profile-field selectors; training group and company sector use the `training_group` and `companysector` shortnames. Enrollment selections are separated by `|`. Cohort uses its ID number, falling back to its name when no ID number exists. Each row records the actual added or removed user's values, not the director's identity. Director enrollment determines inclusion for the whole company cohort; existing users are not retroactively queued.
+
+All cells are written as Excel strings, avoiding formula interpretation. Snapshots made before 0.5.1 retain their recorded identity/status/company values; newly introduced columns remain blank because those historical values were not captured. No live profile lookup changes archived downloads.
 
 ## Layout and compatibility
 

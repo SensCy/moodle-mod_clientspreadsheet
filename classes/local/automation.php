@@ -247,9 +247,8 @@ class automation {
             set_user_preference('auth_forcepasswordchange', 1, $user);
             set_user_preference('create_password', 1, $user);
             \core\event\user_created::create_from_userid($user->id)->trigger();
-            $snapshot = ['firstname' => $firstname, 'lastname' => $lastname, 'email' => $email,
-                'company' => $company, 'employee_status' => $status];
             if ($phishing) {
+                $snapshot = phishing_format::snapshot($user, self::profile($user->id), $config, (int) $request->cohortid);
                 phishing_batches::append('addition', $request, $user->id, $snapshot);
             }
             $result[] = ['userid' => $user->id, 'email' => $email, 'phishing' => $phishing];
@@ -276,12 +275,11 @@ class automation {
         if (strcasecmp($status, $config->directorvalue) === 0 && count($directors) <= 1) {
             throw new \moodle_exception('lastdirector', 'clientspreadsheet');
         }
-        $snapshot = ['firstname' => $target->firstname, 'lastname' => $target->lastname, 'email' => $target->email,
-            'company' => $company, 'employee_status' => $status];
         // A director may have disabled phishing since this particular account was added.
         $phishing = $phishing || profile_template::has_option($profile[$config->phishingfield]['data'] ?? '',
             $config->phishingvalue);
         if ($phishing) {
+            $snapshot = phishing_format::snapshot($target, $profile, $config, (int) $request->cohortid);
             phishing_batches::append('removal', $request, $target->id, $snapshot);
         }
         // Suspension preserves training history while immediately preventing future logins.
